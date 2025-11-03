@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vibes Agency — Client Reviews</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#fffaf8;
+      --card:#ffffff;
+      --muted:#7b7b82;
+      --accent:#f7dcd9;
+      --ink:#0f1724;
+      --gold:#f3c25b;
+      --soft:#f3eefc;
+    }
+    html,body {
+      margin:0;
+      font-family:'Noto Sans JP',sans-serif;
+      background:var(--bg);
+      color:var(--ink);
+      padding:36px;
+    }
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;gap:20px;align-items:center;margin-bottom:28px}
+    .logo{width:84px;height:84px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(18,35,61,0.06)}
+    .title h1{margin:0;font-size:24px}
+    .title p{margin:6px 0 0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+    .card{
+      background:var(--card);
+      border-radius:14px;
+      padding:16px;
+      box-shadow:0 6px 18px rgba(18,35,61,0.06);
+      opacity:0;
+      transform:translateY(20px);
+      animation:fadeInUp 0.6s forwards;
+    }
+    @keyframes fadeInUp {
+      to {opacity:1;transform:translateY(0);}
+    }
+    .meta{display:flex;justify-content:space-between;align-items:flex-start}
+    .name{font-weight:700}
+    .country{font-size:13px;color:var(--muted)}
+    .stars{color:var(--gold)}
+    .service{font-size:13px;color:var(--muted);background:var(--soft);padding:6px 8px;border-radius:8px;display:inline-block}
+    .text{margin-top:8px}
+    footer{margin-top:40px;font-size:14px;color:var(--muted)}
+    a{color:#007aff;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAQACAIAAADwf7zUAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAEAKADAAQAAAABAAAEAAAAAADT3eodAABAAElEQVR4Ae3dMW7DMAwG4O/...JRU5ErkJggg==" alt="Vibes Agency" style="width:100%;height:100%;object-fit:cover;">
+      </div>
+      <div class="title">
+        <h1>Vibes Agency Reviews</h1>
+        <p>Helping foreigners in Tokyo settle with ease — see what our clients say about their experience with Vibes Agency.</p>
+      </div>
+    </header>
+
+    <p id="count">Loading reviews...</p>
+    <div class="grid" id="reviewsGrid"></div>
+
+    <footer>
+      <p>Want to leave a review? 
+        <a href="https://docs.google.com/forms/d/1XAhKYPa5zeEDOuJ-yOP8ht5RZKxx6Ow-2xF76jFwGiI/preview" target="_blank">Click here to submit</a>.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const SHEET_ID = '1cwFUj4kc1q_hKDNNXj1K1qwewIoBSyxtPEwuuGqxXNM';
+    const API_KEY = 'AIzaSyCo49lwJ-7PKazW-Oz_hF7ZqV2XqgKBiPg';
+    const SHEET_RANGE = encodeURIComponent("'Form responses 1'!A1:Z1000");
+
+    async function fetchSheet(){
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${SHEET_RANGE}?key=${API_KEY}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return data.values || [];
+    }
+
+    function starsFromRating(r){
+      const n = Math.max(0,Math.min(5,Number(r)||0));
+      let html = '';
+      for(let i=0;i<5;i++) html += (i<n)?'★':'☆';
+      return html;
+    }
+
+    function createCard(obj){
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <div class="meta">
+          <div>
+            <div class="name">${obj['Full Name']||'Anonymous'}</div>
+            <div class="country">${obj['Country of Origin']||''}</div>
+          </div>
+          <div class="stars">${starsFromRating(obj['Rating of Service'])}</div>
+        </div>
+        <div class="service">${obj['What service did you need assistance with? ']||''}</div>
+        <div class="text">${obj['How did Vibes Agency help you?']||''}</div>
+        <div><em>${obj['Would you confidently recommend us to others?']||''}</em></div>
+      `;
+      return div;
+    }
+
+    function arrayToObjects(arr){
+      if(!arr || arr.length<2) return [];
+      const headers = arr[0].map(h=>h.trim());
+      const rows = arr.slice(1);
+      return rows.map(r=>{
+        const o={};
+        headers.forEach((h,i)=>o[h]=r[i]||'');
+        return o;
+      }).reverse();
+    }
+
+    async function render(){
+      const data = await fetchSheet();
+      const grid = document.getElementById('reviewsGrid');
+      const count = document.getElementById('count');
+      if(!data.length){count.textContent='No reviews yet.';return;}
+      const objs=arrayToObjects(data);
+      grid.innerHTML='';
+      objs.forEach(o=>grid.appendChild(createCard(o)));
+      count.textContent=`${objs.length} review(s)`;
+    }
+
+    render();
+    setInterval(render, 60000);
+  </script>
+</body>
+</html>
